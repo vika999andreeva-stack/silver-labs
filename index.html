@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SilverNanoLab 3D — Пастельная лаборатория</title>
+<style>
+  :root{
+    --bg:#EDF3FE; --panel:#D2E2FA; --accent:#B3BBFA; --lav:#DFB3FB;
+    --text:#2c3550; --muted:#5b657f; --white:#ffffff;
+    --ok:#3f9d6d; --warn:#c98a2e; --bad:#c85a5a;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--text); font-family:'Segoe UI',Roboto,Arial,sans-serif; line-height:1.5;}
+  .hero{background:linear-gradient(120deg,var(--panel) 0%,var(--lav) 100%); padding:26px 22px; text-align:center;}
+  .hero h1{font-size:26px; letter-spacing:.5px;}
+  .hero p{color:#4a5573; margin-top:4px; font-size:14px;}
+  nav{position:sticky; top:0; z-index:50; background:rgba(237,243,254,.95); backdrop-filter:blur(6px); border-bottom:2px solid var(--panel); display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding:10px;}
+  nav button{border:none; background:var(--white); color:var(--text); padding:9px 16px; border-radius:999px; cursor:pointer; font-size:14px; font-weight:600; box-shadow:0 2px 6px rgba(120,130,190,.15); transition:.2s;}
+  nav button:hover{background:var(--panel);}
+  nav button.active{background:var(--lav); color:#3a2a52;}
+  .wrap{display:flex; gap:18px; max-width:1180px; margin:18px auto; padding:0 14px; align-items:flex-start;}
+  main{flex:1; min-width:0;}
+  aside{width:300px; flex-shrink:0;}
+  @media(max-width:900px){.wrap{flex-direction:column;} aside{width:100%;}}
+  .card{background:var(--white); border-radius:18px; padding:22px 24px; margin-bottom:18px; box-shadow:0 4px 14px rgba(130,140,200,.12); display:none;}
+  .card.visible{display:block;}
+  .card h2{color:#4a5aa0; font-size:21px; margin-bottom:10px;}
+  .card h3{color:#4a5aa0; font-size:16px; margin:18px 0 8px;}
+  .lead{color:var(--muted); margin-bottom:14px; font-size:15px;}
+  .btnrow{display:flex; flex-wrap:wrap; gap:8px; margin:12px 0;}
+  .btn{border:none; background:var(--lav); color:#3a2a52; font-weight:600; padding:10px 16px; border-radius:12px; cursor:pointer; font-size:14px; transition:.15s; box-shadow:0 2px 6px rgba(150,110,190,.2);}
+  .btn:hover{filter:brightness(.95);}
+  .btn.sec{background:var(--panel); color:#2c3d66;}
+  .btn.active{outline:3px solid var(--accent); background:var(--accent); color:#26304f;}
+  canvas{display:block; max-width:100%; height:auto; border-radius:14px; margin:10px 0; background:#fbfcff; touch-action:none;}
+  .legend{display:flex; flex-wrap:wrap; gap:8px 16px; margin:10px 0; font-size:13.5px; color:var(--muted);}
+  .legend span b{display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:5px; vertical-align:-1px;}
+  .hint{font-size:13.5px; color:var(--muted); background:var(--bg); border-radius:10px; padding:8px 12px; margin:8px 0;}
+  .infobox{background:var(--panel); border-left:5px solid var(--accent); border-radius:10px; padding:10px 14px; margin:10px 0; font-size:14.5px;}
+  .infobox.warn{background:#f6e8d2; border-left-color:var(--warn);}
+  .infobox.ok{background:#dcefe3; border-left-color:var(--ok);}
+  .infobox.bad{background:#f6dada; border-left-color:var(--bad);}
+  .formula{font-family:Georgia,'Times New Roman',serif; font-size:17px; text-align:center; background:var(--bg); border-radius:10px; padding:12px; margin:12px 0;}
+  table{width:100%; border-collapse:collapse; margin:10px 0; font-size:14px;}
+  th{background:var(--panel); color:#2c3d66; text-align:left; padding:8px 10px;}
+  td{padding:8px 10px; border-bottom:1px solid #e3ecfb; vertical-align:top;}
+  tr:nth-child(even) td{background:#f4f8fe;}
+  .chips{display:flex; flex-wrap:wrap; gap:10px; margin:12px 0;}
+  .chip{background:var(--panel); border-radius:12px; padding:8px 14px; min-width:120px;}
+  .chip .v{font-size:18px; font-weight:700; color:#39479c;}
+  .chip .l{font-size:12px; color:var(--muted);}
+  .slider-row{margin:12px 0; font-size:14px;}
+  .slider-row label{display:flex; justify-content:space-between; max-width:420px;}
+  .slider-row input[type=range]{width:420px; max-width:100%; accent-color:var(--accent);}
+  input[type=number], input[type=text], select{padding:8px 10px; border:1.5px solid var(--panel); border-radius:10px; font-size:14px; width:140px; background:#fbfcff; color:var(--text);}
+  select{width:100%; max-width:340px;}
+  label.f{display:block; margin:8px 0; font-size:14px; color:var(--muted);}
+  .note{font-size:13px; color:var(--muted); margin:8px 0;}
+  .tool{position:absolute; background:#3a3f5c; color:#fff; font-size:12.5px; padding:5px 9px; border-radius:8px; pointer-events:none; opacity:0; transition:opacity .12s; white-space:nowrap; z-index:5;}
+  .cwrap{position:relative;}
+  .gloss{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0;}
+  @media(max-width:700px){.gloss{grid-template-columns:1fr;}}
+  .gloss .g{background:var(--bg); border-radius:12px; padding:10px 14px; font-size:13.5px;}
+  .gloss .g b{color:#4a5aa0; display:block; margin-bottom:3px;}
+  .q{margin:12px 0; padding:12px 14px; background:var(--bg); border-radius:12px; font-size:14.5px;}
+  .q .opt{display:block; margin:5px 0; cursor:pointer;}
+  .q label.ok{color:var(--ok); font-weight:600;}
+  .q label.bad{color:var(--bad); font-weight:600;}
+  #diaryCard{position:sticky; top:64px;}
+  #diaryList{max-height:340px; overflow-y:auto; margin:10px 0; font-size:13px;}
+  #diaryList .e{background:var(--bg); border-radius:10px; padding:7px 10px; margin:6px 0;}
+  #diaryList .e small{color:var(--muted); display:block;}
+  footer{text-align:center; color:var(--muted); font-size:13px; padding:18px;}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <h1>⚗ SilverNanoLab 3D</h1>
+  <p>Пастельная лаборатория • коллоидное серебро • для медицинских колледжей</p>
+</header>
+
+<nav id="nav">
+  <button data-sec="micelle" class="active">3D Мицелла</button>
+  <button data-sec="synthesis">Синтез</button>
+  <button data-sec="tyndall">Тиндаль</button>
+  <button data-sec="calc">Расчёты</button>
+  <button data-sec="theory">Теория</button>
+  <button data-sec="test">Тест</button>
+</nav>
+
+<div class="wrap">
+<main>
+
+<!-- ================= МИЦЕЛЛА ================= -->
+<section id="sec-micelle" class="card visible">
+  <h2>Модель мицеллы коллоидного серебра</h2>
+  <p class="lead">Наночастица серебра (1–100 нм) в медицине окружена ионами и защитным полимером, образуя мицеллу.</p>
+  <div class="btnrow">
+    <button class="btn layerbtn active" data-layer="all">Показать всё</button>
+    <button class="btn layerbtn" data-layer="core">Ядро (mAg⁰)</button>
+    <button class="btn layerbtn" data-layer="ag">Ионы Ag⁺</button>
+    <button class="btn layerbtn" data-layer="stern">Слой Штерна NO₃⁻</button>
+    <button class="btn layerbtn" data-layer="diff">Диффузный слой</button>
+    <button class="btn layerbtn" data-layer="prot">Белковая защита</button>
+  </div>
+  <div class="legend">
+    <span><b style="background:#aeb8c6"></b>Ag⁰ — ядро</span>
+    <span><b style="background:#8f84e8"></b>Ag⁺ — потенциалопределяющие ионы</span>
+    <span><b style="background:#c98fe8"></b>NO₃⁻ — слой Штерна</span>
+    <span><b style="background:#dfb3fb"></b>NO₃⁻ — диффузный слой</span>
+    <span><b style="background:#efe0fb; border:1px solid #b3bbfa"></b>белок / ПВП</span>
+  </div>
+  <div class="cwrap">
+    <canvas id="micelleCanvas" width="640" height="440"></canvas>
+    <div class="tool" id="micTip"></div>
+  </div>
+  <div class="hint">🖱 Вращайте модель мышью (или пальцем), приближайте колесом. Наведите курсор на частицу — появится подсказка.</div>
+  <div class="infobox" id="micInfo">Вся мицелла: вращайте и наводите курсор на частицы.</div>
+  <div class="formula">{ [m(Ag⁰)] · nAg⁺ · (n − x)NO₃⁻ }ˣ⁺ · xNO₃⁻ + Белок</div>
+  <table>
+    <tr><th>Слой</th><th>Состав</th><th>Роль</th></tr>
+    <tr><td>Ядро</td><td>m атомов Ag⁰</td><td>Носитель действия, плазмонный резонанс (цвет)</td></tr>
+    <tr><td>Внутренний слой ДЭС</td><td>n ионов Ag⁺</td><td>Потенциалопределяющие ионы, создают φ-потенциал</td></tr>
+    <tr><td>Слой Штерна</td><td>(n − x) ионов NO₃⁻</td><td>Компенсируют большую часть заряда ядра</td></tr>
+    <tr><td>Диффузный слой</td><td>x ионов NO₃⁻</td><td>Отвечает за ζ-потенциал и агрегативную устойчивость</td></tr>
+    <tr><td>Белковая оболочка</td><td>Гидролизат белка, ПВП</td><td>Стерический барьер против слипания в организме</td></tr>
+  </table>
+</section>
+
+<!-- ================= СИНТЕЗ ================= -->
+<section id="sec-synthesis" class="card">
+  <h2>Реактор: электродиспергирование Бредига</h2>
+  <p class="lead">Между двумя серебряными электродами в охлаждённой воде зажигается электрическая дуга (~100 В), распыляя серебро в наночастицы 10–100 нм.</p>
+  <div class="btnrow">
+    <button class="btn" id="arcBtn">⚡ Зажечь дугу (100 В)</button>
+    <button class="btn sec" id="clearBtn">Очистить сосуд</button>
+  </div>
+  <div class="cwrap">
+    <canvas id="reactorCanvas" width="640" height="420"></canvas>
+  </div>
+  <div class="chips">
+    <div class="chip"><div class="v" id="cntOut">0</div><div class="l">Наночастиц Ag⁰ в пробе</div></div>
+    <div class="chip"><div class="v" id="colorOut">Прозрачный</div><div class="l">Окраска золя</div></div>
+    <div class="chip"><div class="v">18 °C</div><div class="l">Температура воды (охлаждение)</div></div>
+  </div>
+  <h3>Химическая конденсация (промышленный метод)</h3>
+  <table>
+    <tr><th>Этап</th><th>Реагенты и условия</th><th>Результат</th></tr>
+    <tr><td>1. Восстановление</td><td>AgNO₃ + цитрат натрия / глюкоза (80 °C)</td><td>Образование зародышей Ag⁰</td></tr>
+    <tr><td>2. Стабилизация</td><td>Гидролизат белка (альбумин) или ПВП</td><td>Защитная капсула</td></tr>
+    <tr><td>3. Очистка (диализ)</td><td>Полупроницаемая мембрана</td><td>Удаление токсичных ионов NO₃⁻</td></tr>
+  </table>
+</section>
+
+<!-- ================= ТИНДАЛЬ ================= -->
+<section id="sec-tyndall" class="card">
+  <h2>Устойчивость и эффект Тиндаля</h2>
+  <p class="lead">Луч лазера рассеивается на коллоидных частицах, образуя светящийся конус. Добавление NaCl снижает ζ-потенциал — золь коагулирует.</p>
+  <div class="btnrow">
+    <button class="btn" id="laserBtn">🔦 Лазер (эффект Тиндаля)</button>
+    <button class="btn" id="naclBtn">🧂 Добавить NaCl (коагуляция)</button>
+    <button class="btn sec" id="resetZol">🔄 Новый золь</button>
+  </div>
+  <div class="cwrap">
+    <canvas id="tyndallCanvas" width="640" height="420"></canvas>
+  </div>
+  <div class="infobox" id="sysState">Состояние системы: Устойчивый коллоидный золь</div>
+  <div class="slider-row">
+    <label>Концентрация белка-стабилизатора <b id="protVal">85%</b></label>
+    <input type="range" id="protSlider" min="0" max="100" value="85">
+  </div>
+  <div class="slider-row">
+    <label>Температура среды (броуновское движение) <b id="tempVal">25 °C</b></label>
+    <input type="range" id="tempSlider" min="5" max="60" value="25">
+  </div>
+  <div class="chips">
+    <div class="chip"><div class="v" id="zetaOut">45 мВ</div><div class="l">ζ-потенциал</div></div>
+    <div class="chip"><div class="v" id="saltOut">0 ммоль/л</div><div class="l">Добавлено NaCl</div></div>
+    <div class="chip"><div class="v" id="suspOut">100%</div><div class="l">Частиц во взвеси</div></div>
+  </div>
+  <div class="note">🧂 Пороги из ряда Гельмгольца–Шульце: Na⁺ — 25 ммоль/л, Ca²⁺ — 0,8, Al³⁺ — 0,05. Каждый клик добавляет 0,25 ммоль/л.</div>
+</section>
+
+<!-- ================= РАСЧЁТЫ ================= -->
+<section id="sec-calc" class="card">
+  <h2>Фармацевтический расчёт состава золей</h2>
+  <label class="f">Препарат на основе коллоидного серебра:</label>
+  <select id="prepSel">
+    <option value="0.80">Коллоидное серебро (протаргол), w(Ag) = 0,80</option>
+    <option value="0.65">Серебряная вода (ионный золь), w(Ag) = 0,65</option>
+    <option value="0.70">Мицеллярный золь с белком, w(Ag) = 0,70</option>
+    <option value="0.50">Спрей «Серебро + ПВП», w(Ag) = 0,50</option>
+  </select>
+  <label class="f">Концентрация раствора (%)</label>
+  <input type="number" id="concIn" value="2" min="0" step="0.1">
+  <label class="f">Объём раствора (мл)</label>
+  <input type="number" id="volIn" value="100" min="0" step="1">
+  <div class="btnrow"><button class="btn" id="calcBtn">Выполнить расчёт</button></div>
+  <div class="chips">
+    <div class="chip"><div class="v" id="agOut">0 мг</div><div class="l">Чистое серебро (Ag⁰)</div></div>
+    <div class="chip"><div class="v" id="stabOut">0 мг</div><div class="l">Масса стабилизатора</div></div>
+    <div class="chip"><div class="v" id="dryOut">0 мг</div><div class="l">Сухое вещество</div></div>
+    <div class="chip"><div class="v" id="npOut">0</div><div class="l">Наночастиц (Ø 15 нм)</div></div>
+  </div>
+  <div class="note">Расчёт: m(Ag) = C·V·10·w (мг); диаметр частицы 15 нм, плотность Ag 10,49 г/см³.</div>
+
+  <h3>Дозиметр безопасности (норма ВОЗ/EPA — 5 мкг/кг в сутки)</h3>
+  <label class="f">Масса тела пациента (кг)</label>
+  <input type="number" id="kgIn" value="70" min="1" step="1">
+  <label class="f">Суточное поступление Ag (мкг)</label>
+  <input type="number" id="ugIn" value="100" min="0" step="1">
+  <div class="btnrow"><button class="btn" id="doseBtn">Оценить безопасность</button></div>
+  <div class="infobox" id="doseOut">Введите данные и нажмите «Оценить безопасность».</div>
+
+  <h3>Лаборатория размеров частиц</h3>
+  <p class="lead">Размер наночастицы определяет цвет зола (положение плазмонного резонанса) и скорость высвобождения ионов Ag⁺ — а значит, и бактерицидную активность.</p>
+  <div class="slider-row">
+    <label>Диаметр частиц: <b id="dVal">40 нм</b></label>
+    <input type="range" id="dSlider" min="10" max="100" value="40">
+  </div>
+  <div class="cwrap">
+    <canvas id="flaskCanvas" width="360" height="300"></canvas>
+  </div>
+  <p style="text-align:center; font-weight:700; margin:6px 0 12px;" id="flaskCap">Жёлто-коричневый золь (Ø 40 нм)</p>
+  <div class="infobox" id="sizeInfo"></div>
+  <div class="note">Плазмонный максимум сдвигается с ~390 нм (мелкие частицы) до ~450–500 нм и выше (крупные и агрегаты). Покраснение и уширение полосы — признак агрегации золя.</div>
+
+  <h3>Модельный спектрофотометр</h3>
+  <p class="lead">Проверьте связь «размер → спектр»: введите параметры золя, прибор построит кривую поглощения.</p>
+  <label class="f">Диаметр частиц (нм):</label>
+  <input type="number" id="spD" value="40" min="10" max="100" step="1">
+  <label class="f">Концентрация золя (мг/л):</label>
+  <input type="number" id="spC" value="10" min="1" max="100" step="1">
+  <div class="btnrow"><button class="btn" id="spBtn">Измерить спектр</button></div>
+  <div class="cwrap">
+    <canvas id="specCanvas" width="640" height="330"></canvas>
+  </div>
+  <div class="infobox" id="spOut">Введите параметры и нажмите «Измерить спектр».</div>
+</section>
+
+<!-- ================= ТЕОРИЯ ================= -->
+<section id="sec-theory" class="card">
+  <h2>Коагуляционный ряд Гельмгольца–Шульце</h2>
+  <p class="lead">Порог коагуляции обратно пропорционален шестой степени валентности иона-коагулянта (z⁻⁶):</p>
+  <table>
+    <tr><th>Ион</th><th>Порог коагуляции (ммоль/л)</th><th>Относительная сила</th><th>Клинический смысл</th></tr>
+    <tr><td>Na⁺</td><td>25</td><td>1</td><td>Физраствор 0,9% NaCl почти не коагулирует золь</td></tr>
+    <tr><td>Ca²⁺</td><td>0,8</td><td>~30</td><td>Ионы Ca²⁺ плазмы снижают устойчивость золя</td></tr>
+    <tr><td>Al³⁺</td><td>0,05</td><td>~500</td><td>Трёхвалентные катионы коагулируют золь следами</td></tr>
+  </table>
+  <h3>Справочник терминов</h3>
+  <div class="gloss">
+    <div class="g"><b>Золь</b>Коллоидный раствор с размером частиц 1–100 нм.</div>
+    <div class="g"><b>ζ-потенциал</b>Потенциал на границе скольжения; при |ζ| &gt; 30 мВ золь устойчив.</div>
+    <div class="g"><b>Эффект Тиндаля</b>Рассеяние света коллоидными частицами в виде светящегося конуса.</div>
+    <div class="g"><b>Плазмонный резонанс</b>Колебания электронов проводимости металла (~390–420 нм у Ag), дающие окраску золя.</div>
+  </div>
+</section>
+
+<!-- ================= ТЕСТ ================= -->
+<section id="sec-test" class="card">
+  <h2>Контроль знаний</h2>
+  <div id="quizBox"></div>
+  <div class="btnrow"><button class="btn" id="quizBtn">Проверить ответы</button></div>
+  <div class="infobox" id="quizOut">Ответьте на вопросы и нажмите «Проверить ответы».</div>
+</section>
+
+</main>
+
+<aside>
+  <div class="card visible" id="diaryCard">
+    <h3>📓 Дневник эксперимента</h3>
+    <input type="text" id="diaryInput" placeholder="Заметка в дневник…" style="width:100%; margin:6px 0;">
+    <div class="btnrow">
+      <button class="btn sec" id="diaryAdd">＋</button>
+      <button class="btn sec" id="diaryDl">⬇ Скачать (.txt)</button>
+      <button class="btn sec" id="diaryClr">Очистить</button>
+    </div>
+    <div id="diaryList"></div>
+  </div>
+</aside>
+</div>
+
+<footer>SilverNanoLab 3D • учебная модель для коллоидной химии • работает офлайн</footer>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const PAL = {panel:'#D2E2FA', accent:'#B3BBFA', lav:'#DFB3FB', text:'#2c3550', muted:'#5b657f'};
+
+/* ---------- навигация ---------- */
+function showSection(name){
+  document.querySelectorAll('.card').forEach(c => c.classList.remove('visible'));
+  $('sec-'+name).classList.add('visible');
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.sec === name));
+}
+document.querySelectorAll('#nav button').forEach(b => b.addEventListener('click', () => showSection(b.dataset.sec)));
+
+/* ---------- дневник ---------- */
+const diary = [{t:'—', msg:'Лаборатория готова к работе.'}];
+function renderDiary(){
+  $('diaryList').innerHTML = diary.slice().reverse().map(e => '<div class="e"><small>'+e.t+'</small>'+e.msg+'</div>').join('');
+}
+function dlog(msg){
+  const d = new Date();
+  diary.push({t:d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'}), msg:msg});
+  renderDiary();
+}
+$('diaryAdd').addEventListener('click', () => {
+  const v = $('diaryInput').value.trim();
+  if(v){ dlog('✍ ' + v); $('diaryInput').value = ''; }
+});
+$('diaryInput').addEventListener('keydown', e => { if(e.key === 'Enter') $('diaryAdd').click(); });
+$('diaryDl').addEventListener('click', () => {
+  const text = 'Дневник эксперимента — SilverNanoLab 3D\n\n' + diary.map(e => '['+e.t+'] '+e.msg).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type:'text/plain;charset=utf-8'}));
+  a.download = 'diary_silvernanolab.txt'; a.click();
+});
+$('diaryClr').addEventListener('click', () => {
+  diary.length = 0; diary.push({t:'—', msg:'Лаборатория готова к работе.'}); renderDiary();
+});
+renderDiary();
+
+/* ---------- 3D-хелпер: проекция ---------- */
+function makeView(canvas){
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const st = {rx:-0.45, ry:0.65, zoom:1, drag:false, lx:0, ly:0, dist:340};
+  function project(p){
+    const cy = Math.cos(st.ry), sy = Math.sin(st.ry), cx = Math.cos(st.rx), sx = Math.sin(st.rx);
+    const x1 = p.x*cy - p.z*sy, z1 = p.x*sy + p.z*cy;
+    const y1 = p.y*cx - z1*sx,  z2 = p.y*sx + z1*cx;
+    const s = st.dist/(st.dist + z2)*st.zoom;
+    return {sx:W/2 + x1*s, sy:H/2 + y1*s, sc:s, z:z2};
+  }
+  function bindOrbit(onMove){
+    canvas.addEventListener('pointerdown', e => { st.drag = true; st.lx = e.clientX; st.ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', e => {
+      if(st.drag){
+        st.ry += (e.clientX - st.lx)*0.01;
+        st.rx += (e.clientY - st.ly)*0.01;
+        st.rx = Math.max(-1.4, Math.min(1.4, st.rx));
+        st.lx = e.clientX; st.ly = e.clientY;
+      }
+      if(onMove) onMove(e);
+    });
+    canvas.addEventListener('pointerup', () => st.drag = false);
+    canvas.addEventListener('pointerleave', () => st.drag = false);
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      st.zoom = Math.max(0.5, Math.min(2.4, st.zoom*(e.deltaY < 0 ? 1.1 : 0.9)));
+    }, {passive:false});
+  }
+  return {ctx, W, H, st, project, bindOrbit};
+}
+function ball(ctx, x, y, r, col, alpha, hi){
+  ctx.globalAlpha = alpha;
+  const g = ctx.createRadialGradient(x - r*0.35, y - r*0.35, r*0.15, x, y, r);
+  g.addColorStop(0, hi || '#f2f5fb');
+  g.addColorStop(1, col);
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, Math.max(0.4, r), 0, 6.283); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+/* ================= МИЦЕЛЛА ================= */
+const mic = makeView($('micelleCanvas'));
+const micParts = [];
+const rnd = (a,b) => a + Math.random()*(b - a);
+function dirs(n){
+  const a = [], ga = Math.PI*(3 - Math.sqrt(5));
+  for(let i = 0; i < n; i++){
+    const y = 1 - 2*(i + 0.5)/n, r = Math.sqrt(1 - y*y), th = ga*i;
+    a.push([Math.cos(th)*r, y, Math.sin(th)*r]);
+  }
+  return a;
+}
+dirs(95).forEach(d => {
+  const R = 30*Math.cbrt(Math.random());
+  micParts.push({x:d[0]*R, y:d[1]*R, z:d[2]*R, r:4.6, col:'#aeb8c6', hi:'#eef2f8', a:1, layer:'core', label:'Атом Ag⁰ — ядро мицеллы'});
+});
+dirs(42).forEach(d => {
+  const R = rnd(33, 39);
+  micParts.push({x:d[0]*R, y:d[1]*R, z:d[2]*R, r:4, col:'#8f84e8', hi:'#dcd6ff', a:1, layer:'ag', label:'Ион Ag⁺ — потенциалопределяющий'});
+});
+dirs(58).forEach(d => {
+  const R = rnd(41, 47);
+  micParts.push({x:d[0]*R, y:d[1]*R, z:d[2]*R, r:3.6, col:'#c98fe8', hi:'#eedcfa', a:1, layer:'stern', label:'Ион NO₃⁻ — слой Штерна'});
+});
+dirs(90).forEach(d => {
+  const R = rnd(49, 63);
+  micParts.push({x:d[0]*R, y:d[1]*R, z:d[2]*R, r:3, col:'#dfb3fb', hi:'#f7e8ff', a:0.55, layer:'diff', label:'Ион NO₃⁻ — диффузный слой'});
+});
+const LAYER_INFO = {
+  all:  'Вся мицелла: вращайте и наводите курсор на частицы.',
+  core: 'Ядро — m атомов Ag⁰: носитель действия, плазмонный резонанс (цвет).',
+  ag:   'Ионы Ag⁺ — потенциалопределяющие ионы, создают φ-потенциал.',
+  stern:'NO₃⁻ слоя Штерна: (n − x) ионов, компенсируют большую часть заряда ядра.',
+  diff: 'NO₃⁻ диффузного слоя: x ионов, отвечают за ζ-потенциал и агрегативную устойчивость.',
+  prot: 'Белковая оболочка (гидролизат белка, ПВП) — стерический барьер против слипания в организме.'
+};
+let micLayer = 'all';
+document.querySelectorAll('.layerbtn').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.layerbtn').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  micLayer = b.dataset.layer;
+  $('micInfo').textContent = LAYER_INFO[micLayer];
+}));
+let micHover = null;
+mic.bindOrbit(e => {
+  const rect = $('micelleCanvas').getBoundingClientRect();
+  const mx = (e.clientX - rect.left)*(mic.W/rect.width);
+  const my = (e.clientY - rect.top)*(mic.H/rect.height);
+  micHover = null;
+  let best = 14;
+  micParts.forEach(p => {
+    if(p.pr && p.dim < 0.5){
+      const dx = p.pr.sx - mx, dy = p.pr.sy - my, dd = Math.hypot(dx, dy);
+      if(dd < best){ best = dd; micHover = p; }
+    }
+  });
+  const tip = $('micTip');
+  if(micHover){
+    tip.style.opacity = 1;
+    tip.textContent = micHover.label;
+    tip.style.left = (micHover.pr.sx*(rect.width/mic.W) + 12) + 'px';
+    tip.style.top = (micHover.pr.sy*(rect.height/mic.H) - 28) + 'px';
+  } else tip.style.opacity = 0;
+});
+function drawMicelle(){
+  const {ctx, W, H, st, project} = mic;
+  const cx = W/2, cyH = H/2;
+  ctx.clearRect(0, 0, W, H);
+  if(!st.drag) st.ry += 0.0028;
+  const dimOf = l => micLayer === 'all' || micLayer === l ? 1 : 0.1;
+  const dim = {core:dimOf('core'), ag:dimOf('ag'), stern:dimOf('stern'), diff:dimOf('diff'), prot:dimOf('prot')};
+  micParts.forEach(p => p.dim = dim[p.layer]);
+  // белковая оболочка (полупрозрачная сфера)
+  const prot = project({x:0, y:0, z:0});
+  const Rprot = 72*prot.sc;
+  const pg = ctx.createRadialGradient(prot.sx - Rprot*0.3, prot.sy - Rprot*0.3, Rprot*0.2, prot.sx, prot.sy, Rprot);
+  pg.addColorStop(0, 'rgba(239,224,251,'+(0.10*dim.prot)+')');
+  pg.addColorStop(1, 'rgba(223,179,251,'+(0.16*dim.prot)+')');
+  ctx.fillStyle = pg;
+  ctx.beginPath(); ctx.arc(prot.sx, prot.sy, Rprot, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(179,187,250,'+(0.5*dim.prot)+')';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(prot.sx, prot.sy, Rprot, 0, 6.283); ctx.stroke();
+  // частицы по глубине
+  const proj = micParts.map(p => ({p, pr:project(p)})).sort((a, b) => a.pr.z - b.pr.z);
+  proj.forEach(o => {
+    const p = o.p; p.pr = o.pr;
+    ball(ctx, o.pr.sx, o.pr.sy, p.r*o.pr.sc, p.col, p.a*p.dim, p.hi);
+  });
+}
+micParts.forEach(p => p.dim = 1);
+
+/* ================= РЕАКТОР ================= */
+const rea = makeView($('reactorCanvas'));
+const rParts = [];
+let arcOn = false, rColor = 0;
+function reaGeom(){
+  return {bx0:rea.W*0.18, bx1:rea.W*0.82, by0:rea.H*0.30, by1:rea.H*0.90,
+          e1:rea.W*0.38, e2:rea.W*0.62, tipY:rea.H*0.34, top:rea.H*0.06};
+}
+$('arcBtn').addEventListener('click', () => {
+  arcOn = !arcOn;
+  $('arcBtn').textContent = arcOn ? '⏸ Погасить дугу' : '⚡ Зажечь дугу (100 В)';
+  dlog(arcOn ? '⚡ Зажжена электрическая дуга (~100 В) — электродиспергирование Бредига.' : 'Дуга погашена.');
+});
+$('clearBtn').addEventListener('click', () => {
+  rParts.length = 0; rColor = 0; arcOn = false;
+  $('arcBtn').textContent = '⚡ Зажечь дугу (100 В)';
+  $('cntOut').textContent = '0'; $('colorOut').textContent = 'Прозрачный';
+  dlog('Сосуд очищен — реактор сброшен.');
+});
+function drawReactor(){
+  const {ctx, W, H} = rea, g = reaGeom();
+  ctx.clearRect(0, 0, W, H);
+  // стакан
+  ctx.fillStyle = '#e9f0fb'; ctx.strokeStyle = '#b9c9e8'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(g.bx0, g.by0, g.bx1 - g.bx0, g.by1 - g.by0, 14); ctx.fill(); ctx.stroke();
+  // вода
+  const liq = ctx.createLinearGradient(0, g.by0, 0, g.by1);
+  const c = rColor;
+  liq.addColorStop(0, 'rgba(214,228,250,'+(0.9 - c*0.25)+')');
+  liq.addColorStop(1, 'rgba('+Math.round(200 - c*70)+','+Math.round(224 - c*90)+','+Math.round(246 - c*110)+','+(0.9 - c*0.15)+')');
+  ctx.fillStyle = liq;
+  ctx.beginPath(); ctx.roundRect(g.bx0 + 4, g.by0 + 14, g.bx1 - g.bx0 - 8, g.by1 - g.by0 - 18, 10); ctx.fill();
+  // электроды
+  [g.e1, g.e2].forEach(x => {
+    ctx.fillStyle = '#c2c8d4';
+    ctx.beginPath(); ctx.roundRect(x - 7, g.top, 14, g.tipY - g.top + 8, 4); ctx.fill();
+    ctx.strokeStyle = '#9aa2b2'; ctx.lineWidth = 1.2; ctx.stroke();
+  });
+  // дуга
+  if(arcOn){
+    const mx = (g.e1 + g.e2)/2, my = g.tipY + 4;
+    for(let k = 0; k < 3; k++){
+      ctx.strokeStyle = k === 0 ? '#ffffff' : PAL.lav;
+      ctx.lineWidth = k === 0 ? 2.4 : 5; ctx.globalAlpha = k === 0 ? 0.95 : 0.25;
+      ctx.beginPath(); ctx.moveTo(g.e1 + 6, my);
+      for(let i = 1; i <= 5; i++){
+        const t = i/5;
+        ctx.lineTo(g.e1 + 6 + (g.e2 - g.e1 - 12)*t, my + Math.sin(t*7 + Math.random())*7*(1 - Math.abs(t - 0.5)*2));
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    const glow = ctx.createRadialGradient(mx, my, 2, mx, my, 46);
+    glow.addColorStop(0, 'rgba(223,179,251,0.5)'); glow.addColorStop(1, 'rgba(223,179,251,0)');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(mx, my, 46, 0, 6.283); ctx.fill();
+    // рождение частиц
+    for(let i = 0; i < 2; i++){
+      if(rParts.length < 900) rParts.push({
+        x: mx + rnd(-40, 40), y: my + rnd(-8, 18),
+        vx: rnd(-0.8, 0.8), vy: rnd(-0.5, 0.5), r: rnd(2, 4.2)
+      });
+    }
+  }
+  // частицы
+  const tf = 0.35;
+  rParts.forEach(p => {
+    p.vx += rnd(-tf, tf); p.vy += rnd(-tf, tf) + 0.004;
+    p.vx *= 0.985; p.vy *= 0.985;
+    p.x += p.vx; p.y += p.vy;
+    if(p.x < g.bx0 + 10 || p.x > g.bx1 - 10){ p.vx *= -1; p.x = Math.max(g.bx0 + 10, Math.min(g.bx1 - 10, p.x)); }
+    if(p.y < g.by0 + 20){ p.vy = Math.abs(p.vy); p.y = g.by0 + 20; }
+    if(p.y > g.by1 - 10){ p.vy *= -0.5; p.y = g.by1 - 10; }
+    ball(ctx, p.x, p.y, p.r, '#8d95a6', 0.9, '#e8edf4');
+  });
+  rColor = Math.min(1, rParts.length/420);
+  $('cntOut').textContent = rParts.length;
+  const col = rColor < 0.05 ? 'Прозрачный' : rColor < 0.25 ? 'Бледно-жёлтый' : rColor < 0.55 ? 'Жёлтый' : rColor < 0.8 ? 'Жёлто-коричневый' : 'Коричневый';
+  $('colorOut').textContent = col;
+}
+
+/* ================= ТИНДАЛЬ ================= */
+const tyr = makeView($('tyndallCanvas'));
+let tParts = [], laser = false, salt = 0, protein = 85, tempC = 25;
+function tInit(){
+  tParts = [];
+  for(let i = 0; i < 140; i++) tParts.push({
+    x: rnd(70, tyr.W - 40), y: rnd(tyr.H*0.18, tyr.H*0.86),
+    vx: rnd(-0.3, 0.3), vy: rnd(-0.3, 0.3), r: 3, settled: false
+  });
+}
+tInit();
+function tGeom(){ return {x0:46, x1:tyr.W - 30, y0:tyr.H*0.10, y1:tyr.H*0.90}; }
+function zetaVal(){ return 30 + 0.18*protein; }
+function curZeta(){ return zetaVal()*(1 - salt/25); }
+function coagulating(){ return Math.abs(curZeta()) < 30; }
+function updTyndallUI(){
+  $('zetaOut').textContent = Math.round(curZeta()) + ' мВ';
+  $('saltOut').textContent = salt.toFixed(2).replace('.', ',') + ' ммоль/л';
+  const initN = 140;
+  const susp = tParts.filter(p => !p.settled).length;
+  $('suspOut').textContent = Math.round(susp/initN*100) + '%';
+  const co = coagulating();
+  const st = $('sysState');
+  if(co){
+    st.className = 'infobox bad';
+    st.textContent = 'Состояние системы: Коагуляция — |ζ| < 30 мВ, частицы слипаются и оседают';
+  } else if(salt > 0){
+    st.className = 'infobox warn';
+    st.textContent = 'Состояние системы: Золь дестабилизируется (NaCl снижает ζ-потенциал)';
+  } else {
+    st.className = 'infobox ok';
+    st.textContent = 'Состояние системы: Устойчивый коллоидный золь';
+  }
+}
+$('laserBtn').addEventListener('click', () => {
+  laser = !laser;
+  $('laserBtn').textContent = laser ? '🔦 Выключить лазер' : '🔦 Лазер (эффект Тиндаля)';
+  dlog(laser ? '🔦 Включён лазер — наблюдается эффект Тиндаля (светящийся конус).' : 'Лазер выключен.');
+});
+$('naclBtn').addEventListener('click', () => {
+  salt = Math.min(25, salt + 0.25);
+  updTyndallUI();
+  dlog('🧂 Добавлен NaCl: всего ' + salt.toFixed(2).replace('.', ',') + ' ммоль/л, ζ ≈ ' + Math.round(curZeta()) + ' мВ' + (coagulating() ? ' — началась коагуляция!' : ''));
+});
+$('resetZol').addEventListener('click', () => {
+  salt = 0; tInit(); updTyndallUI();
+  dlog('🔄 Приготовлен новый золь: ζ ≈ 45 мВ, все частицы во взвеси.');
+});
+$('protSlider').addEventListener('input', () => { protein = +$('protSlider').value; $('protVal').textContent = protein + '%'; updTyndallUI(); });
+$('tempSlider').addEventListener('input', () => { tempC = +$('tempSlider').value; $('tempVal').textContent = tempC + ' °C'; });
+$('protSlider').addEventListener('change', () => dlog('🧪 Концентрация белка-стабилизатора: ' + protein + '% (ζ₀ ≈ ' + Math.round(zetaVal()) + ' мВ)'));
+$('tempSlider').addEventListener('change', () => dlog('🌡 Температура среды: ' + tempC + ' °C (интенсивность броуновского движения)'));
+function drawTyndall(){
+  const {ctx, W, H} = tyr, g = tGeom();
+  ctx.clearRect(0, 0, W, H);
+  const co = coagulating();
+  // лазерный прибор слева
+  ctx.fillStyle = '#aeb8c6'; ctx.beginPath(); ctx.roundRect(6, H/2 - 16, 40, 32, 8); ctx.fill();
+  ctx.fillStyle = '#39479c'; ctx.fillRect(38, H/2 - 3, 10, 6);
+  // кювета
+  ctx.fillStyle = 'rgba(214,228,250,0.55)'; ctx.strokeStyle = '#b9c9e8'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(g.x0, g.y0, g.x1 - g.x0, g.y1 - g.y0, 12); ctx.fill(); ctx.stroke();
+  // конус Тиндаля
+  if(laser){
+    const bright = Math.min(1, tParts.filter(p => !p.settled).length/100);
+    const cone = ctx.createLinearGradient(48, H/2, g.x1, H/2);
+    cone.addColorStop(0, 'rgba(255,246,210,'+(0.55*bright + 0.15)+')');
+    cone.addColorStop(0.5, 'rgba(255,238,190,'+(0.30*bright + 0.08)+')');
+    cone.addColorStop(1, 'rgba(255,235,180,0.02)');
+    ctx.fillStyle = cone;
+    ctx.beginPath();
+    ctx.moveTo(48, H/2 - 2.5);
+    ctx.lineTo(g.x1, g.y0 + 14);
+    ctx.lineTo(g.x1, g.y1 - 14);
+    ctx.lineTo(48, H/2 + 2.5);
+    ctx.closePath(); ctx.fill();
+    const gl = ctx.createRadialGradient(48, H/2, 2, 48, H/2, 60);
+    gl.addColorStop(0, 'rgba(255,244,200,0.5)'); gl.addColorStop(1, 'rgba(255,244,200,0)');
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(48, H/2, 60, 0, 6.283); ctx.fill();
+  }
+  // частицы
+  const tf = 0.18 + (tempC/60)*0.85;
+  tParts.forEach(p => {
+    if(p.settled) return;
+    p.vx += rnd(-tf, tf); p.vy += rnd(-tf, tf);
+    if(co){ p.vy += 0.05; p.vx *= 0.97; p.r = Math.min(13, p.r*1.006); }
+    p.vx *= 0.98; p.vy *= 0.98;
+    p.x += p.vx; p.y += p.vy;
+    if(p.x < g.x0 + 10 || p.x > g.x1 - 10){ p.vx *= -1; p.x = Math.max(g.x0 + 10, Math.min(g.x1 - 10, p.x)); }
+    if(p.y < g.y0 + 10){ p.vy = Math.abs(p.vy); p.y = g.y0 + 10; }
+    if(p.y > g.y1 - 12){
+      if(co){ p.settled = true; p.y = g.y1 - 12; }
+      else { p.vy *= -0.5; p.y = g.y1 - 12; }
+    }
+  });
+  tParts.forEach(p => ball(ctx, p.x, p.y, p.r, co ? '#b08f6a' : '#8d95a6', p.settled ? 0.55 : 0.9, '#f2f5fb'));
+  updTyndallUI();
+}
+
+/* ================= ЛАБОРАТОРИЯ РАЗМЕРОВ ================= */
+const fl = $('flaskCanvas').getContext('2d');
+function lerp(a, b, t){ return a + (b - a)*t; }
+function solColor(d){
+  const t = (d - 10)/90;
+  const r = Math.round(lerp(232, 138, t)), g2 = Math.round(lerp(196, 106, t)), b = Math.round(lerp(66, 58, t));
+  return 'rgb('+r+','+g2+','+b+')';
+}
+function sizeName(d){
+  if(d < 25) return 'Ярко-жёлтый золь';
+  if(d < 45) return 'Жёлто-коричневый золь';
+  if(d < 70) return 'Коричневый золь';
+  return 'Серо-коричневый золь';
+}
+const SIZE_INFO = {
+  small:'Мелкие частицы: жёлтый цвет, плазмон около 390 нм. Быстрая ионизация Ag⁺ — максимальная бактерицидная активность за единицу массы.',
+  mid:'Крупные частицы: коричневый цвет, плазмон сдвигается к 450 нм. Ионизация замедлена, действие более длительное, но менее выраженное за единицу массы.',
+  big:'Крупные частицы: коричневый цвет, плазмон сдвигается к 450 нм. Ионизация замедлена, действие более длительное, но менее выраженное за единицу массы.',
+  huge:'Очень крупные частицы: серо-коричневый цвет, плазмон 450–500 нм и выше. Ионизация сильно замедлена; возможна седиментация — частицы оседают при хранении.'
+};
+function drawFlask(d){
+  const W = 360, H = 300;
+  fl.clearRect(0, 0, W, H);
+  fl.fillStyle = '#fbfcff'; fl.strokeStyle = '#b9c9e8'; fl.lineWidth = 3;
+  fl.beginPath(); fl.roundRect(40, 40, 280, 210, 18); fl.fill(); fl.stroke();
+  fl.fillStyle = solColor(d);
+  fl.beginPath(); fl.roundRect(46, 88, 268, 156, 12); fl.fill();
+  // частица в центре
+  const pr = 9 + (d - 10)*0.12;
+  fl.fillStyle = '#9aa4b4';
+  fl.beginPath(); fl.arc(W/2, 165, pr, 0, 6.283); fl.fill();
+  fl.strokeStyle = '#e8a13c'; fl.lineWidth = 2.5;
+  fl.beginPath(); fl.arc(W/2, 165, pr + 3, 0, 6.283); fl.stroke();
+  fl.fillStyle = '#5b657f'; fl.font = '12px Segoe UI'; fl.textAlign = 'center';
+  fl.fillText('увеличение ×200 000', W/2, 285);
+}
+function updSize(){
+  const d = +$('dSlider').value;
+  $('dVal').textContent = d + ' нм';
+  $('flaskCap').textContent = sizeName(d) + ' (Ø ' + d + ' нм)';
+  const key = d < 25 ? 'small' : d < 70 ? (d < 45 ? 'mid' : 'big') : 'huge';
+  $('sizeInfo').textContent = SIZE_INFO[key];
+  if(key === 'huge') $('sizeInfo').className = 'infobox warn'; else $('sizeInfo').className = 'infobox';
+  drawFlask(d);
+}
+$('dSlider').addEventListener('input', updSize);
+$('dSlider').addEventListener('change', () => dlog('⚗ Лаборатория размеров: выбран Ø ' + $('dSlider').value + ' нм'));
+updSize();
+
+/* ================= СПЕКТРОФОТОМЕТР ================= */
+const spc = $('specCanvas').getContext('2d');
+function drawSpectrum(){
+  const d = Math.max(10, Math.min(100, +$('spD').value || 40));
+  const C = Math.max(1, Math.min(100, +$('spC').value || 10));
+  const W = 640, H = 330, x0 = 62, y0 = 20, y1 = H - 46, x1 = W - 24;
+  const l0 = 380, l1 = 760;
+  const lam = 390 + 0.48*(d - 10);
+  const wid = 60 + (d - 10)*0.94;
+  const Amax = Math.min(1.15, 0.048*C);
+  spc.clearRect(0, 0, W, H);
+  spc.fillStyle = '#e7eefb'; spc.beginPath(); spc.roundRect(0, 0, W, H, 12); spc.fill();
+  const lx = l => x0 + (l - l0)/(l1 - l0)*(x1 - x0);
+  const maxA = Math.max(0.4, Amax*1.25);
+  const ay = A => y1 - A/maxA*(y1 - y0);
+  // оси
+  spc.strokeStyle = '#9aa4c4'; spc.lineWidth = 1.5;
+  spc.beginPath(); spc.moveTo(x0, y0); spc.lineTo(x0, y1); spc.lineTo(x1, y1); spc.stroke();
+  spc.fillStyle = '#5b657f'; spc.font = '12px Segoe UI';
+  [400, 500, 600, 700].forEach(l => {
+    spc.textAlign = 'center';
+    spc.fillText(l === 700 ? '700 нм' : l, lx(l), y1 + 18);
+    spc.beginPath(); spc.moveTo(lx(l), y1); spc.lineTo(lx(l), y1 + 4); spc.stroke();
+  });
+  spc.save(); spc.translate(18, (y0 + y1)/2); spc.rotate(-Math.PI/2);
+  spc.fillText('Поглощение, A', 0, 0); spc.restore();
+  // кривая
+  spc.beginPath();
+  for(let i = 0; i <= 190; i++){
+    const l = l0 + (l1 - l0)*i/190;
+    const s = l > lam ? wid*1.3 : wid;
+    const A = Amax*Math.exp(-0.5*Math.pow((l - lam)/s, 2));
+    const X = lx(l), Y = ay(A);
+    if(i === 0) spc.moveTo(X, Y); else spc.lineTo(X, Y);
+  }
+  spc.strokeStyle = '#2b7a8c'; spc.lineWidth = 2.5; spc.stroke();
+  spc.lineTo(x1, y1); spc.lineTo(x0, y1); spc.closePath();
+  spc.fillStyle = 'rgba(178,187,250,0.25)'; spc.fill();
+  // маркер λmax
+  const xm = lx(lam);
+  spc.strokeStyle = '#c85a5a'; spc.setLineDash([5, 4]); spc.lineWidth = 2;
+  spc.beginPath(); spc.moveTo(xm, ay(Amax) - 6); spc.lineTo(xm, y1); spc.stroke();
+  spc.setLineDash([]);
+  spc.fillStyle = '#c85a5a'; spc.font = '12px Segoe UI'; spc.textAlign = 'center';
+  spc.fillText('λmax ≈ ' + Math.round(lam) + ' нм', Math.min(x1 - 55, Math.max(x0 + 55, xm)), ay(Amax) - 12);
+  // вердикт
+  const lm = Math.round(lam), wd = Math.round(wid);
+  const out = $('spOut');
+  let cls, txt;
+  if(lm <= 420){ cls = 'infobox ok'; txt = 'λmax ≈ ' + lm + ' нм. Полоса в норме (390–420) — золь пригоден к фасовке. Ширина полосы ±' + wd + ' нм.'; }
+  else if(lm <= 450){ cls = 'infobox warn'; txt = 'λmax ≈ ' + lm + ' нм. Полоса смещена в красную область (420–450 нм) — укрупнение частиц, золь требует контроля. Ширина полосы ±' + wd + ' нм.'; }
+  else { cls = 'infobox bad'; txt = 'λmax ≈ ' + lm + ' нм. Сильное покраснение (выше 450 нм) — признак агрегации золя. Ширина полосы ±' + wd + ' нм.'; }
+  if(C > 50) txt += ' Концентрация выше 50 мг/л: возможно уширение полосы из-за многократного рассеяния.';
+  out.className = cls; out.textContent = txt;
+  dlog('🔬 Спектрофотометр: Ø ' + d + ' нм, C = ' + C + ' мг/л → λmax ≈ ' + lm + ' нм, ширина ±' + wd + ' нм.');
+}
+$('spBtn').addEventListener('click', drawSpectrum);
+
+/* ================= РАСЧЁТЫ ================= */
+const SUP = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
+function fmtCount(n){
+  if(n <= 0) return '0';
+  const e = Math.floor(Math.log10(n));
+  const m = n/Math.pow(10, e);
+  const exp = String(e).split('').map(c => SUP[c]).join('');
+  return '≈ ' + m.toFixed(1).replace('.', ',') + ' × 10' + exp;
+}
+$('calcBtn').addEventListener('click', () => {
+  const w = parseFloat($('prepSel').value);
+  const C = Math.max(0, +$('concIn').value || 0);
+  const V = Math.max(0, +$('volIn').value || 0);
+  const mAg = C*V*10*w;
+  const mStab = C*V*10*(1 - w);
+  const vP = (4/3)*Math.PI*Math.pow(7.5e-7, 3)*10.49; // г на частицу Ø15 нм
+  const n = mAg/1000/vP;
+  $('agOut').textContent = mAg.toFixed(1).replace('.', ',') + ' мг';
+  $('stabOut').textContent = mStab.toFixed(1).replace('.', ',') + ' мг';
+  $('dryOut').textContent = (mAg + mStab).toFixed(1).replace('.', ',') + ' мг';
+  $('npOut').textContent = fmtCount(n);
+  dlog('🧮 Расчёт: ' + $('prepSel').selectedOptions[0].textContent.split(',')[0] + ', C = ' + C + '%, V = ' + V + ' мл → m(Ag) = ' + mAg.toFixed(1).replace('.', ',') + ' мг, ' + fmtCount(n) + ' частиц.');
+});
+$('doseBtn').addEventListener('click', () => {
+  const kg = Math.max(1, +$('kgIn').value || 0);
+  const ug = Math.max(0, +$('ugIn').value || 0);
+  const dose = ug/kg;
+  const out = $('doseOut');
+  if(dose <= 5){
+    out.className = 'infobox ok';
+    out.textContent = '✅ Безопасно: ' + dose.toFixed(2).replace('.', ',') + ' мкг/кг в сутки — не превышает норму ВОЗ/EPA (5 мкг/кг).';
+  } else {
+    out.className = 'infobox bad';
+    out.textContent = '⚠ Превышение нормы ВОЗ/EPA: ' + dose.toFixed(2).replace('.', ',') + ' мкг/кг в сутки при допустимых 5 мкг/кг. Снизьте суточное поступление серебра или массу дозы.';
+  }
+  dlog('⚕ Дозиметр: ' + kg + ' кг, ' + ug + ' мкг/сут → ' + dose.toFixed(2).replace('.', ',') + ' мкг/кг (' + (dose <= 5 ? 'в норме' : 'превышение') + ').');
+});
+
+/* ================= ТЕСТ ================= */
+const quiz = [
+  {q:'Размер частиц коллоидного раствора (золя) составляет:', o:['1–100 нм','1–100 мкм','0,1–1 мм','до 1 нм'], a:0},
+  {q:'Какие ионы создают φ-потенциал в мицелле коллоидного серебра?', o:['NO₃⁻ диффузного слоя','Ионы Ag⁺ (потенциалопределяющие)','Ионы белка','Молекулы воды'], a:1},
+  {q:'Золь устойчив, если |ζ-потенциал|:', o:['меньше 5 мВ','равен нулю','больше 30 мВ','больше 100 мВ'], a:2},
+  {q:'Метод Бредига — это:', o:['восстановление AgNO₃ глюкозой','диализ через мембрану','электродиспергирование серебра электрической дугой','центрифугирование золя'], a:2},
+  {q:'Эффект Тиндаля — это:', o:['осаждение частиц','рассеяние света частицами в виде светящегося конуса','изменение цвета при нагревании','повышение вязкости золя'], a:1},
+  {q:'Какой ион коагулирует золь следами (сильнее всех)?', o:['Na⁺','Ca²⁺','Al³⁺','K⁺'], a:2}
+];
+function buildQuiz(){
+  $('quizBox').innerHTML = quiz.map((q, i) =>
+    '<div class="q" id="q'+i+'"><b>' + (i + 1) + '. ' + q.q + '</b>' +
+    q.o.map((o, j) => '<label class="opt"><input type="radio" name="q'+i+'" value="'+j+'"> ' + o + '</label>').join('') +
+    '</div>').join('');
+}
+buildQuiz();
+$('quizBtn').addEventListener('click', () => {
+  let score = 0, unanswered = 0;
+  quiz.forEach((q, i) => {
+    const sel = document.querySelector('input[name="q'+i+'"]:checked');
+    const box = $('q'+i);
+    box.querySelectorAll('label').forEach(l => l.classList.remove('ok', 'bad'));
+    if(!sel){ unanswered++; return; }
+    const ok = +sel.value === q.a;
+    if(ok) score++;
+    const labels = box.querySelectorAll('label.opt');
+    labels[+sel.value].classList.add(ok ? 'ok' : 'bad');
+    if(!ok) labels[q.a].classList.add('ok');
+  });
+  const out = $('quizOut');
+  if(unanswered === quiz.length){
+    out.className = 'infobox warn'; out.textContent = 'Ответьте хотя бы на один вопрос.';
+    return;
+  }
+  out.className = 'infobox ' + (score === quiz.length ? 'ok' : 'warn');
+  out.textContent = 'Результат: ' + score + ' из ' + quiz.length + ' верных.' + (unanswered ? ' Не отвечено: ' + unanswered + '.' : '') + (score === quiz.length ? ' Отлично — материал усвоен!' : ' Повторите разделы «Мицелла» и «Теория».');
+  dlog('📝 Тест: ' + score + '/' + quiz.length + ' верных ответов.');
+});
+
+/* ================= ЦИКЛ ОТРИСОВКИ ================= */
+function vis(name){ return $('sec-'+name).classList.contains('visible'); }
+function tick(){
+  if(vis('micelle')) drawMicelle();
+  if(vis('synthesis')) drawReactor();
+  if(vis('tyndall')) drawTyndall();
+  requestAnimationFrame(tick);
+}
+tick();
+</script>
+<audio id="s" src="1.mp3" autoplay preload="auto"></audio>
+<script>
+  // 1. Звук при открытии программы (и при первом клике по экрану)
+  window.addEventListener('load', () => document.getElementById('s').play().catch(() => {}));
+  document.addEventListener('click', () => document.getElementById('s').play().catch(() => {}), { once: true });
+  // Функция запуска звука
+  function playAudio(file) {
+    const snd = new Audio(file);
+    snd.play().catch(() => {});
+  }
+  // 2. Прежний звук на 6 кнопок верхнего меню
+  document.querySelectorAll('#nav button').forEach(btn => {
+    btn.addEventListener('click', () => playAudio('click.mp3'));
+  });
+  // 3. НОВЫЙ ЗВУК (new.mp3) на 6 кнопок слоёв во вкладке "3D Мицелла"
+  document.querySelectorAll('.layerbtn').forEach(btn => {
+    btn.addEventListener('click', () => playAudio('new.mp3'));
+  });
+  // 4. НОВЫЙ ЗВУК (new.mp3) на остальные выбранные кнопки
+  const newSoundButtons = [
+    'clearBtn',  // Синтез: Очистить сосуд
+    'laserBtn',  // Тиндаль: Лазер / Выключить лазер
+    'naclBtn',   // Тиндаль: Добавить NaCl (коагуляция)
+    'resetZol',  // Тиндаль: Новый золь
+    'calcBtn',   // Расчёты: Выполнить расчёт
+    'doseBtn',   // Расчёты: Оценить безопасность
+    'spBtn',     // Расчёты: Измерить спектр
+    'quizBtn'    // Тест: Проверить ответы
+  ];
+  newSoundButtons.forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) btn.addEventListener('click', () => playAudio('new.mp3'));
+  });
+  // Отдельный звук для кнопки "Зажечь дугу (100 В)"
+  const arcButton = document.getElementById('arcBtn');
+  if (arcButton) arcButton.addEventListener('click', () => playAudio('duga.mp3'));
+</script>
+</body>
+</html>
